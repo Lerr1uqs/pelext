@@ -1,0 +1,27 @@
+flowchart LR
+    client["Client"]
+
+    subgraph execution["Execution plane"]
+        dispatcher["Dispatcher"]
+
+        subgraph pool["Worker pool"]
+            queue["Job queue"]
+            worker_a["Worker A"]
+            worker_b["Worker B"]
+
+            queue queue_a@-->|jobs| worker_a
+            queue queue_b@-->|jobs| worker_b
+        end
+
+        dispatcher enqueue@--> queue
+    end
+
+    subgraph storage["Persistence"]
+        database[("Database")]
+        audit["Audit log"]
+    end
+
+    client request@--> dispatcher
+    worker_a store_a@--> database
+    worker_b store_b@--> database
+    dispatcher trace@-.-> audit

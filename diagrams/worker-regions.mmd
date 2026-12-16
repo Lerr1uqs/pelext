@@ -1,0 +1,47 @@
+---
+config:
+  flowchart:
+    curve: step
+---
+flowchart LR
+    dcp["DCP"]
+    tce["TCE"]
+    manager["InstanceManager"]
+    accounts["AccountPool<br/>Account ID 账号池"]
+
+    subgraph standard["普通 Worker Region<br/>现有物理机 / 虚拟机 / 云实例"]
+        direction LR
+        standard_1["Worker 1<br/>普通实例"]
+        standard_2["Worker 2<br/>普通实例"]
+        standard_3["Worker 3<br/>普通实例"]
+        standard_1 ~~~ standard_2 ~~~ standard_3
+    end
+
+    subgraph image_ecs["火山云专属镜像 Region<br/>按 imageid 创建 ECS"]
+        direction LR
+        image_1["Worker 1<br/>镜像 ECS"]
+        image_2["Worker 2<br/>镜像 ECS"]
+        image_3["Worker 3<br/>镜像 ECS"]
+        image_1 ~~~ image_2 ~~~ image_3
+    end
+
+    dcp submit@-->|提交任务| tce
+    tce lifecycle@-->|"/create<br/>/status/{instanceid}<br/>/delete/{instanceid}"| manager
+    manager account_lookup@-->|"/fetch<br/>/return"| accounts
+    manager provision@-->|CLI 创建 ECS| image_ecs
+    standard standard_connection@-->|反向长连接| tce
+    image_ecs image_connection@-->|反向长连接| tce
+
+    style standard fill:#e6f0ff,stroke:#5a8cd5,stroke-dasharray:6 4
+    style image_ecs fill:#def5e9,stroke:#4a9d77,stroke-dasharray:6 4
+    classDef control fill:#f1f5fa,stroke:#8da2bd
+    classDef standardWorker fill:#ffffff,stroke:#83aade
+    classDef imageWorker fill:#ffffff,stroke:#76b99b
+    class dcp,tce,manager,accounts control
+    class standard_1,standard_2,standard_3 standardWorker
+    class image_1,image_2,image_3 imageWorker
+    style tce fill:#e9f0fb,stroke:#5785c5
+    classDef standardConnection stroke:#447ebd
+    classDef imageConnection stroke:#388c69
+    class standard_connection standardConnection
+    class image_connection imageConnection

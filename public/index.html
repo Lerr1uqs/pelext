@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>Pelext</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar" id="standalone-header">
+    <a class="brand" href="/">Pelext</a>
+    <nav class="examples" aria-label="示例图">
+      <a href="/">分层架构</a>
+      <a href="/?diagram=worker-regions">Worker Region</a>
+    </nav>
+    <a class="embed-link" href="/markdown">Markdown 嵌入</a>
+  </header>
+
+  <main>
+    <h1 id="diagram-title">分层架构</h1>
+    <section class="workspace" aria-label="图表编辑器">
+      <header class="editor-toolbar">
+        <button id="toggle-source" class="quiet source-toggle" type="button" aria-expanded="false" aria-controls="source-panel">
+          <span class="code-icon" aria-hidden="true">&lt;/&gt;</span> 源码
+        </button>
+        <div class="toolbar-right">
+          <span id="status" role="status">正在加载图表</span>
+          <details id="view-menu" class="view-menu">
+            <summary aria-label="更多操作" title="更多操作">···</summary>
+            <div class="menu-items">
+              <button id="toggle-hierarchy" type="button" aria-pressed="false">层级结构</button>
+              <button id="automatic" type="button" aria-pressed="false">查看自动布局</button>
+              <button id="toggle-layout" type="button" aria-pressed="false">查看布局数据</button>
+              <button id="simulate" type="button">模拟新增组件</button>
+            </div>
+          </details>
+          <button id="save" class="primary" type="button" disabled>保存</button>
+        </div>
+      </header>
+      <div class="editor-content">
+        <section id="source-panel" class="source-panel" aria-labelledby="source-title" hidden>
+          <h2 id="source-title" class="panel-title">Pele 源码</h2>
+          <label class="file-path" id="source-path" for="source">diagrams/architecture.mmd</label>
+          <textarea id="source" spellcheck="false" aria-label="Pele 源码"></textarea>
+        </section>
+        <div class="stage" role="region" aria-label="图表画布" tabindex="0">
+          <div id="editable-view" class="diagram"></div>
+          <div id="automatic-view" class="diagram" hidden></div>
+          <div class="camera-controls" aria-label="画布缩放">
+            <button id="zoom-out" type="button" aria-label="缩小" title="缩小">−</button>
+            <button id="fit" type="button" aria-label="适应画布" title="适应画布">100%</button>
+            <button id="zoom-in" type="button" aria-label="放大" title="放大">+</button>
+          </div>
+        </div>
+        <aside class="layout-panel" id="inspector-panel" aria-labelledby="layout-title" hidden>
+          <header class="inspector-header">
+            <h2 id="layout-title">属性</h2>
+            <button id="close-inspector" class="quiet" type="button" aria-label="关闭属性面板" title="关闭属性面板">×</button>
+          </header>
+          <section class="hierarchy-panel" id="hierarchy-panel" aria-labelledby="hierarchy-title" hidden>
+            <h3 id="hierarchy-title">层级结构</h3>
+            <ul id="hierarchy" class="hierarchy"></ul>
+          </section>
+        <div class="inspector">
+          <div id="selection-details" hidden>
+            <span class="property-kind" id="selection-kind"></span>
+            <strong id="selection-id"></strong>
+            <div id="node-properties" hidden>
+              <p id="node-parent"></p><p id="node-position"></p><button id="unpin">取消固定</button>
+              <div id="size-properties" class="size-properties" hidden>
+                <label>宽度 <input id="node-width" type="number" step="any"></label>
+                <label>高度 <input id="node-height" type="number" step="any"></label>
+                <div class="size-actions">
+                  <button id="copy-size">复制大小</button>
+                  <button id="paste-size" disabled>应用大小</button>
+                </div>
+                <div id="match-sizes" class="size-actions" hidden>
+                  <button data-dimension="width">等宽</button>
+                  <button data-dimension="height">等高</button>
+                  <button data-dimension="both">同大小</button>
+                </div>
+              </div>
+            </div>
+            <div id="edge-properties" hidden>
+              <label>起点端口<select id="source-port"></select></label>
+              <label>终点端口<select id="target-port"></select></label>
+              <label id="arrow-size-field">箭头大小 <input id="arrow-size" type="number" min="50" max="250" step="5"> %</label>
+              <button id="straighten-edge">拉直</button>
+              <button id="reset-edge">恢复自动走线</button>
+              <div class="edge-label-editor">
+                <label for="edge-label-text">连线文字</label>
+                <textarea id="edge-label-text" rows="3"></textarea>
+                <button id="apply-edge-label" disabled>应用文字</button>
+              </div>
+            </div>
+            <p id="edge-no-id" hidden>给这条边添加显式 ID 后即可编辑，例如 <code>A edge_id@--&gt; B</code>。</p>
+          </div>
+        </div>
+        <section class="sidecar" id="sidecar" hidden>
+          <h3>布局文件</h3>
+          <div class="file-path" id="layout-path">.pele/architecture.layout.json</div>
+          <pre id="layout-preview"></pre>
+        </section>
+        </aside>
+      </div>
+    </section>
+  </main>
+  <script src="./app.js" type="module"></script>
+</body>
+</html>

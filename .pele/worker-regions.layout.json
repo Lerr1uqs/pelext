@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "nodes": {
+    "dcp": {
+      "x": 530,
+      "y": 74
+    },
+    "tce": {
+      "x": 530,
+      "y": 205
+    },
+    "manager": {
+      "x": 865,
+      "y": 205
+    },
+    "accounts": {
+      "x": 1140,
+      "y": 205
+    },
+    "standard": {
+      "x": 275,
+      "y": 475
+    },
+    "image_ecs": {
+      "x": 865,
+      "y": 475
+    }
+  },
+  "edges": {
+    "submit": {
+      "from": "dcp",
+      "to": "tce",
+      "sourcePort": "bottom",
+      "targetPort": "top"
+    },
+    "lifecycle": {
+      "from": "tce",
+      "to": "manager",
+      "sourcePort": "right",
+      "targetPort": "left"
+    },
+    "account_lookup": {
+      "from": "manager",
+      "to": "accounts",
+      "sourcePort": "right",
+      "targetPort": "left"
+    },
+    "provision": {
+      "from": "manager",
+      "to": "image_ecs",
+      "sourcePort": "bottom",
+      "targetPort": "top"
+    },
+    "standard_connection": {
+      "from": "standard",
+      "to": "tce",
+      "sourcePort": "top",
+      "targetPort": "bottom",
+      "targetOffset": -23,
+      "bend": {
+        "x": 275,
+        "y": 337
+      }
+    },
+    "image_connection": {
+      "from": "image_ecs",
+      "to": "tce",
+      "sourcePort": "top",
+      "targetPort": "bottom",
+      "targetOffset": 23,
+      "bend": {
+        "x": 811,
+        "y": 337
+      },
+      "sourceOffset": -54
+    }
+  },
+  "sizes": {
+    "dcp": {
+      "width": 190,
+      "height": 68
+    },
+    "tce": {
+      "width": 190,
+      "height": 68
+    },
+    "manager": {
+      "width": 190,
+      "height": 68
+    },
+    "accounts": {
+      "width": 190,
+      "height": 68
+    },
+    "standard_1": {
+      "width": 119,
+      "height": 70
+    },
+    "standard_2": {
+      "width": 119,
+      "height": 70
+    },
+    "standard_3": {
+      "width": 119,
+      "height": 70
+    },
+    "image_1": {
+      "width": 119,
+      "height": 70
+    },
+    "image_2": {
+      "width": 119,
+      "height": 70
+    },
+    "image_3": {
+      "width": 119,
+      "height": 70
+    }
+  }
+}

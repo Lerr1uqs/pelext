@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Markdown 嵌入 · Pelext</title>
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .article { width: min(920px, 100%); margin: 40px auto; padding: 0 20px; }
+    .article h1 { font-size: clamp(26px, 5vw, 38px); }
+    .article p { color: var(--muted); }
+    .figure { margin-top: 20px; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+    #host-status { min-height: 1.5em; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">Pelext</a>
+    <a class="embed-link" href="/">打开工作台</a>
+  </header>
+  <main class="article">
+    <h1>任务派发流程</h1>
+    <p>请求由调度器分派给 Worker，结果返回客户端。</p>
+    <div class="figure" id="diagram-block"></div>
+    <p id="host-status" role="status"></p>
+  </main>
+  <script type="text/plain" id="markdown-source"># 任务派发流程
+
+请求由调度器分派给 Worker，结果返回客户端。
+
+```pele id=dispatch
+flowchart LR
+    client["客户端"] request@-->|提交| dispatcher["调度器"]
+    dispatcher dispatch@-->|派发| worker["Worker"]
+    worker result@-->|返回结果| client
+```
+</script>
+  <script type="module">
+    import { mountPeleEditor } from '/embed.js';
+
+    // 示例只处理指定代码块。实际 Markdown 渲染器可以直接使用自己的 AST 节点。
+    const fence = /(^```pele id=dispatch\n)([\s\S]*?)(^```$)/m;
+    const storageKey = 'pelext-markdown-example';
+    const status = document.querySelector('#host-status');
+    let saved = JSON.parse(localStorage.getItem(storageKey) || 'null') ?? {
+      markdown: document.querySelector('#markdown-source').textContent, layouts: {},
+    };
+    const editor = mountPeleEditor(document.querySelector('#diagram-block'), {
+      source: saved.markdown.match(fence)[2],
+      layout: saved.layouts.dispatch,
+      height: 'clamp(330px, 55vh, 490px)',
+      onDirtyChange(dirty) {
+        status.textContent = dirty ? '此图包含未保存的修改' : '';
+      },
+      onSave({ source, layout }) {
+        const markdown = saved.markdown.replace(fence, (_, opening, __, closing) =>
+          opening + source.replace(/\n?$/, '\n') + closing);
+        const next = { markdown, layouts: { ...saved.layouts, dispatch: layout } };
+        localStorage.setItem(storageKey, JSON.stringify(next));
+        saved = next;
+      },
+    });
+    editor.ready.catch(error => { status.textContent = error.message; });
+  </script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+{
+  "name": "pelext",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Embeddable editor for Pele component relationship diagrams.",
+  "engines": {
+    "node": ">=20.6.0"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/pelext/embed.d.ts",
+      "import": "./dist/pelext/embed.js"
+    },
+    "./assets": {
+      "types": "./lib/assets.d.ts",
+      "node": "./lib/assets.js"
+    }
+  },
+  "files": [
+    "dist/pelext/",
+    "lib/",
+    "docs/markdown-embed.md"
+  ],
+  "scripts": {
+    "dev": "node server.mjs",
+    "build": "node build.mjs",
+    "prepare": "node build.mjs"
+  },
+  "devDependencies": {
+    "pele": "1.13.0"
+  }
+}
