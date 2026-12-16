@@ -2,6 +2,8 @@
 
 Pele 组件关系图编辑库。用 DSL 定义节点、分组和连线，在浏览器中调整布局。适合嵌入 Markdown 渲染器。
 
+![Pelext 工作台的 Worker Region 组件关系图](docs/images/worker-regions.png)
+
 ## 接入宿主
 
 从 GitHub 安装 Pelext `0.1.1`。下面的命令固定到已验证的提交。
