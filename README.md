@@ -4,10 +4,10 @@ Pele 组件关系图编辑库。用 DSL 定义节点、分组和连线，在浏�
 
 ## 接入宿主
 
-仓库上传到 GitHub 后，用仓库地址和版本引用安装软件包。
+从 GitHub 安装 Pelext `0.1.1`。下面的命令固定到已验证的提交。
 
 ```sh
-npm install 'github:OWNER/REPO#REF'
+npm install 'github:Lerr1uqs/pelext#6cbb67a78540a89e88e01993b5110a5d3dd34f63'
 ```
 
 在宿主的构建脚本中复制画板资源。

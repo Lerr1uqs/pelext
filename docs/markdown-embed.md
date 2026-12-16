@@ -10,7 +10,7 @@ Markdown 渲染器识别语言为 `pele` 的围栏代码块后，可以在原位
 
 代码块 ID 可以来自 Markdown 解析器提供的围栏属性或文档模型。重新渲染正文时，沿用同一块的编辑器实例，避免丢失尚未保存的修改。
 
-通过 GitHub 安装 `pelext` 后，在宿主构建时调用 `pelext/assets` 的 `copyPeleEditorAssets()`。将静态资产挂在例如 `/widgets/pelext/`，接着从 `pelext` 导入浏览器接口。
+按安装命令添加 `pelext` 后，在宿主构建时调用 `pelext/assets` 的 `copyPeleEditorAssets()`。将静态资产挂在例如 `/widgets/pelext/`，接着从 `pelext` 导入浏览器接口。 [GitHub 安装命令](../README.md#接入宿主)
 
 ```js
 import { copyPeleEditorAssets } from 'pelext/assets';
