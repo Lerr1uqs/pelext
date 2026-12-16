@@ -31,6 +31,7 @@ let saving = false;
 let dirty = false;
 let sourceTimer;
 let host;
+let propertiesOpen = false;
 let hierarchyOpen = false;
 let layoutOpen = false;
 let automaticModel;
@@ -153,14 +154,19 @@ function refreshInspector() {
     button.setAttribute('aria-pressed', String(selectedNodes.has(button.dataset.nodeId) ||
       (selection?.type === 'node' && selection.id === button.dataset.nodeId)));
   }
-  refreshSelection();
   const hasSelection = Boolean(selection) && !editor.hidden;
+  if (!selection) propertiesOpen = false;
+  const showProperties = propertiesOpen && hasSelection;
+  $('toggle-properties').disabled = !hasSelection;
+  $('toggle-properties').setAttribute('aria-expanded', String(showProperties));
   $('hierarchy-panel').hidden = !hierarchyOpen || !graph.roots;
   $('sidecar').hidden = !layoutOpen;
-  $('selection-details').hidden = !hasSelection;
-  $('inspector-panel').hidden = !hasSelection && $('hierarchy-panel').hidden && !layoutOpen;
-  $('layout-title').textContent = hasSelection ? '属性' : hierarchyOpen ? '层级' : '布局';
-  if (!hasSelection) return;
+  $('properties-panel').hidden = !showProperties;
+  $('selection-details').hidden = !showProperties;
+  $('inspector-panel').hidden = !showProperties && $('hierarchy-panel').hidden && !layoutOpen;
+  $('layout-title').textContent = showProperties ? '属性' : hierarchyOpen ? '层级' : '布局';
+  refreshSelection();
+  if (!showProperties) return;
 
   const node = selection.type === 'node' ? graph.nodes.get(selection.id) : undefined;
   const edge = selection.type === 'edge' ? graph.edges.get(selection.id) : undefined;
@@ -471,15 +477,19 @@ function zoomCanvas(factor, event) {
   refreshSelection();
 }
 
-function closeInspector() {
+// 关闭面板时保留选中对象。画布已经空出的情况下，Escape 才清除选框。
+function closeInspector({ clearSelection = false } = {}) {
   if (drag) return;
+  propertiesOpen = false;
   hierarchyOpen = false;
   layoutOpen = false;
-  selection = null;
-  selectedNodes.clear();
   $('toggle-hierarchy').setAttribute('aria-pressed', 'false');
   $('toggle-layout').setAttribute('aria-pressed', 'false');
-  if (graph?.svg && !editor.hidden) updateDiagram();
+  if (clearSelection) {
+    selection = null;
+    selectedNodes.clear();
+    if (graph?.svg && !editor.hidden) updateDiagram();
+  }
   if (graph) refreshInspector();
 }
 
@@ -498,7 +508,11 @@ $('toggle-layout').onclick = () => {
   $('toggle-layout').setAttribute('aria-pressed', String(layoutOpen));
   if (graph) refreshInspector();
 };
-$('close-inspector').onclick = closeInspector;
+$('toggle-properties').onclick = () => {
+  propertiesOpen = !propertiesOpen;
+  refreshInspector();
+};
+$('close-inspector').onclick = () => closeInspector();
 $('automatic').onclick = () => showAutomatic(!editor.hidden);
 $('fit').onclick = fitActive;
 $('zoom-in').onclick = () => zoomCanvas(1.25);
@@ -729,7 +743,7 @@ document.addEventListener('keydown', event => {
   }
   if (event.key === 'Escape') {
     if ($('view-menu').open) $('view-menu').open = false;
-    else closeInspector();
+    else closeInspector({ clearSelection: $('inspector-panel').hidden });
   }
   if (event.code === 'Space' && !event.target.closest('input, textarea, select, button, summary, a, [contenteditable]')) {
     spacePressed = true;

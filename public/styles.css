@@ -101,7 +101,7 @@ h2, h3 { margin: 0; font-size: 13px; }
   box-shadow: 0 8px 20px #1c283019;
 }
 .menu-items button { display: block; width: 100%; border: 0; text-align: left; white-space: nowrap; }
-.menu-items button[aria-pressed="true"] { background: #edf3ff; color: #244fae; }
+.menu-items button:is([aria-pressed="true"], [aria-expanded="true"]) { background: #edf3ff; color: #244fae; }
 .editor-content { position: relative; isolation: isolate; display: flex; flex: 1; min-height: 0; }
 .source-panel {
   display: flex;
@@ -165,17 +165,12 @@ textarea:focus-visible { outline-offset: -2px; }
 .camera-controls button { min-width: 34px; min-height: 34px; padding: 4px 7px; border: 0; }
 #fit { min-width: 55px; font-variant-numeric: tabular-nums; }
 .layout-panel {
-  position: absolute;
-  z-index: 2;
-  top: 10px;
-  right: 10px;
-  width: min(245px, calc(100% - 20px));
-  max-height: calc(100% - 67px);
+  flex: 0 0 min(245px, 35%);
+  min-width: 0;
+  min-height: 0;
   overflow: auto;
-  border: 1px solid var(--line);
-  border-radius: 9px;
+  border-inline-start: 1px solid var(--line);
   background: #fff;
-  box-shadow: 0 8px 22px #27334314;
 }
 .inspector-header {
   position: sticky;
@@ -245,7 +240,8 @@ pre { margin: 0; padding: 11px; border: 1px solid #e0eadd; border-radius: 7px; b
   .embed-link { font-size: 12px; padding-inline: 3px; }
   main { padding: 16px 10px; }
   .workspace { height: clamp(430px, 68dvh, 650px); }
+  .editor-content { flex-direction: column; }
   .source-panel { position: absolute; inset: 0 auto 0 0; z-index: 2; width: min(310px, 88%); }
-  .layout-panel { top: auto; bottom: 62px; max-height: 49%; }
+  .layout-panel { flex: 0 1 auto; max-height: 40%; border-inline-start: 0; border-top: 1px solid var(--line); }
   #status { max-width: 38vw; }
 }

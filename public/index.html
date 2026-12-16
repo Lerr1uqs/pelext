@@ -29,6 +29,7 @@
           <details id="view-menu" class="view-menu">
             <summary aria-label="更多操作" title="更多操作">···</summary>
             <div class="menu-items">
+              <button id="toggle-properties" type="button" aria-expanded="false" aria-controls="properties-panel" disabled>属性</button>
               <button id="toggle-hierarchy" type="button" aria-pressed="false">层级结构</button>
               <button id="automatic" type="button" aria-pressed="false">查看自动布局</button>
               <button id="toggle-layout" type="button" aria-pressed="false">查看布局数据</button>
@@ -62,7 +63,7 @@
             <h3 id="hierarchy-title">层级结构</h3>
             <ul id="hierarchy" class="hierarchy"></ul>
           </section>
-        <div class="inspector">
+        <div class="inspector" id="properties-panel" hidden>
           <div id="selection-details" hidden>
             <span class="property-kind" id="selection-kind"></span>
             <strong id="selection-id"></strong>
