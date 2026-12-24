@@ -13,6 +13,9 @@ const sourceInput = $('source');
 const saveButton = $('save');
 const params = new URLSearchParams(location.search);
 const embedded = params.get('embed') === '1' || document.documentElement.hasAttribute('data-embed-only');
+const autoSave = embedded && params.get('autoSave') === 'true';
+const layoutOnly = embedded && params.get('layoutOnly') === 'true';
+let locked = embedded && params.get('locked') === 'true';
 const diagramId = params.get('diagram') ?? 'architecture';
 const apiQuery = diagramId === 'architecture' ? '' : `?diagram=${encodeURIComponent(diagramId)}`;
 document.documentElement.classList.toggle('embedded', embedded);
@@ -37,6 +40,37 @@ let layoutOpen = false;
 let automaticModel;
 let fittedWidth = 1;
 let spacePressed = false;
+let autoSaveTimer;
+let pendingSave;
+let saveError = '';
+document.documentElement.classList.toggle('layout-only', layoutOnly);
+
+/** 新编辑允许再次尝试，保存失败不自动形成重试循环。 */
+function scheduleSave() {
+  clearTimeout(autoSaveTimer);
+  if (autoSave && dirty && !drag && !saving) {
+    autoSaveTimer = setTimeout(() => { void saveDocument(); }, 180);
+  }
+}
+
+/** 锁定时结束当前手势并清除选择，已有合法修改继续自动保存。 */
+function setLocked(value) {
+  if (typeof value !== 'boolean') throw new TypeError('locked 必须是布尔值。');
+  locked = value;
+  document.documentElement.classList.toggle('editing-locked', locked);
+  sourceInput.readOnly = locked || layoutOnly;
+  $('edge-label-text').readOnly = locked || layoutOnly;
+  if (locked) {
+    if (drag && editor.hasPointerCapture(drag.pointerId)) editor.releasePointerCapture(drag.pointerId);
+    drag = null;
+    selection = null;
+    selectedNodes.clear();
+    propertiesOpen = false;
+    if (graph) { updateDiagram(); refreshInspector(); }
+  }
+  scheduleSave();
+}
+setLocked(locked);
 
 // 图层切换只更改显示状态，自动布局始终展示 Pele 的原始输出。
 function showAutomatic(enabled, refit = false) {
@@ -150,6 +184,9 @@ function refreshInspector() {
     }
   }
   saveButton.disabled = saving || !dirty || sourceInput.value !== appliedSource || graph.blocked.length > 0;
+  saveButton.hidden = autoSave && !saveError;
+  if (!saving) saveButton.textContent = autoSave && saveError ? '重试保存' : '保存';
+  if (dirty) scheduleSave();
   for (const button of $('hierarchy').querySelectorAll('button')) {
     button.setAttribute('aria-pressed', String(selectedNodes.has(button.dataset.nodeId) ||
       (selection?.type === 'node' && selection.id === button.dataset.nodeId)));
@@ -157,7 +194,7 @@ function refreshInspector() {
   const hasSelection = Boolean(selection) && !editor.hidden;
   if (!selection) propertiesOpen = false;
   const showProperties = propertiesOpen && hasSelection;
-  $('toggle-properties').disabled = !hasSelection;
+  $('toggle-properties').disabled = locked || !hasSelection;
   $('toggle-properties').setAttribute('aria-expanded', String(showProperties));
   $('hierarchy-panel').hidden = !hierarchyOpen || !graph.roots;
   $('sidecar').hidden = !layoutOpen;
@@ -222,6 +259,7 @@ function refreshInspector() {
 
 // 显式边 ID 在源码重排后仍可定位同一条连线。
 function editEdge(edge, property, value) {
+  if (locked || layoutOnly && property === 'arrowScale') return false;
   const scope = sharedGroup(graph.nodes.get(edge.start), graph.nodes.get(edge.end));
   const occupied = property === 'bend' && [...graph.nodes.values()].find(node => !node.group && containsPoint(node, value));
   if (occupied) {
@@ -316,7 +354,7 @@ document.querySelector('.stage').addEventListener('lostpointercapture', () => {
 
 // 指针捕获让拖动跨越图形和标签时仍保持连续。
 editor.addEventListener('pointerdown', event => {
-  if (event.button !== 0 || !graph || drag?.type === 'pan') return;
+  if (locked || event.button !== 0 || !graph || drag?.type === 'pan') return;
   const node = event.target.closest('.pele-node, .pele-cluster, .pele-cluster-title');
   const edge = event.target.closest('.pele-edge, .pele-edge-label');
   const matrix = graph.svg.getScreenCTM();
@@ -434,6 +472,7 @@ function relativeOverride(position, parent) {
 editor.addEventListener('lostpointercapture', () => {
   drag = null;
   if (graph?.svg) showGuides(graph.svg, []);
+  scheduleSave();
 });
 
 editor.addEventListener('pointerup', event => {
@@ -536,6 +575,7 @@ for (const [id, property] of [['source-port', 'sourcePort'], ['target-port', 'ta
 }
 
 $('unpin').onclick = () => {
+  if (locked) return;
   delete layout.nodes[selection.id];
   const previous = capturePositions(graph);
   previous.delete(selection.id);
@@ -546,6 +586,7 @@ $('unpin').onclick = () => {
 };
 
 $('reset-edge').onclick = () => {
+  if (locked) return;
   const { from, to, arrowScale } = layout.edges[selection.id];
   if (arrowScale) layout.edges[selection.id] = { from, to, arrowScale };
   else delete layout.edges[selection.id];
@@ -560,6 +601,7 @@ $('edge-label-text').oninput = event => {
   $('apply-edge-label').disabled = event.target.value === event.target.dataset.applied;
 };
 $('apply-edge-label').onclick = () => {
+  if (locked || layoutOnly) return;
   const edge = graph.edges.get(selection.id);
   const value = $('edge-label-text').value;
   try {
@@ -589,6 +631,7 @@ $('arrow-size').onchange = () => {
 
 // 校验整批尺寸后再一起应用。Pele 重新测量分组，固定位置冲突时保留上一次布局。
 function setSizes(nodes, dimensions) {
+  if (locked || layoutOnly) return;
   const tooSmall = nodes.find(node => Object.entries(dimensions).some(([key, value]) =>
     !Number.isFinite(value) || value + 0.005 < node.minimum[key]));
   if (tooSmall) {
@@ -655,6 +698,12 @@ sourceInput.addEventListener('compositionend', () => {
 // 语法错误留在文本框中供修正，上一次成功生成的画面继续可用。
 function previewSource() {
   clearTimeout(sourceTimer);
+  if ((locked || layoutOnly) && sourceInput.value !== savedSource) {
+    sourceInput.value = savedSource;
+    refreshInspector();
+    $('status').textContent = '当前模式只允许调整布局坐标，源码保持不变。';
+    return false;
+  }
   try {
     if (sourceInput.value !== appliedSource) applySource(sourceInput.value);
     sourceInput.removeAttribute('aria-invalid');
@@ -697,13 +746,23 @@ async function saveFile(path, content, type) {
 }
 
 async function saveDocument() {
-  if (!graph || saving || !previewSource() || !dirty || graph.blocked.length) return;
+  clearTimeout(autoSaveTimer);
+  if (pendingSave) return pendingSave;
+  if (!graph || !previewSource() || !dirty || graph.blocked.length) return;
+  pendingSave = persistDocument();
+  await pendingSave;
+  pendingSave = undefined;
+}
+
+/** 单次提交保存快照；保存期间继续编辑的内容保持 dirty，成功后再提交下一版。 */
+async function persistDocument() {
   const draft = appliedSource;
   // 文本框使用 LF。保留宿主传入的原文和常用的 CRLF 文件格式。
   const source = draft === savedSource ? savedSourceText
     : savedSourceText.includes('\r\n') ? draft.replace(/\n/g, '\r\n') : draft;
   const snapshot = { source, layout: matchingLayout(layout, graph) };
   saving = true;
+  saveError = '';
   saveButton.textContent = '保存中';
   refreshInspector();
   $('status').textContent = '';
@@ -729,13 +788,26 @@ async function saveDocument() {
     failure = error.message;
   } finally {
     saving = false;
+    saveError = failure || '';
     saveButton.textContent = '保存';
     refreshInspector();
     showLayoutStatus(failure || (dirty ? '' : '已保存'));
+    // 失败等待用户重试或下一次编辑，不重复调用宿主持久化。
+    if (failure) clearTimeout(autoSaveTimer);
   }
 }
 
-saveButton.onclick = saveDocument;
+/** 切换文档前等到所有修改提交完成，失败时保留原画板供重试。 */
+async function flush() {
+  if (drag && drag.type !== 'pan') throw new Error('拖动尚未结束，请松开指针后再切换文档。');
+  do {
+    await saveDocument();
+    if (saveError) throw new Error(saveError);
+    if (dirty && (sourceInput.value !== appliedSource || graph?.blocked.length)) throw new Error('当前图表有无效输入或布局冲突，尚未保存。');
+  } while (dirty);
+}
+
+saveButton.onclick = () => { void saveDocument(); };
 document.addEventListener('keydown', event => {
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
     event.preventDefault();
@@ -752,7 +824,7 @@ document.addEventListener('keydown', event => {
 });
 document.addEventListener('keyup', event => { if (event.code === 'Space') spacePressed = false; });
 window.addEventListener('blur', () => { spacePressed = false; });
-if (!embedded) window.addEventListener('beforeunload', event => {
+window.addEventListener('beforeunload', event => {
   if (!dirty) return;
   event.preventDefault();
   event.returnValue = '';
@@ -768,6 +840,8 @@ function loadDocument({ source, layout: incoming = { version: 1, nodes: {}, edge
     throw new Error('布局文件需要 version 1、nodes 和 edges。');
   }
   clearTimeout(sourceTimer);
+  clearTimeout(autoSaveTimer);
+  saveError = '';
   selection = null;
   selectedNodes.clear();
   savedSource = editorSource;
@@ -787,7 +861,7 @@ if (embedded) {
   if (window.parent === window || !params.get('parentOrigin')) {
     $('status').textContent = '等待 Markdown 宿主连接';
   } else {
-    host = await connectHost(params.get('parentOrigin'), loadDocument);
+    host = await connectHost(params.get('parentOrigin'), loadDocument, { setLocked, flush });
     host.start();
   }
 } else {
