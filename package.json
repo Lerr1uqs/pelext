@@ -23,11 +23,13 @@
     "docs/markdown-embed.md"
   ],
   "scripts": {
+    "test": "playwright test",
     "dev": "node server.mjs",
     "build": "node build.mjs",
     "prepare": "node build.mjs"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "pele": "1.13.0"
   }
 }

@@ -235,6 +235,9 @@ pre { margin: 0; padding: 11px; border: 1px solid #e0eadd; border-radius: 7px; b
 .embedded .editor-toolbar { background: transparent; }
 .embedded .diagram { padding: 5px; }
 .embedded.white-canvas .editor-toolbar { background: #fff; }
+.layout-only #toggle-source, .layout-only #source-panel, .layout-only .edge-label-editor,
+.layout-only #size-properties, .layout-only #arrow-size-field { display: none !important; }
+.editing-locked .pele-node, .editing-locked .pele-cluster, .editing-locked .pele-edge { cursor: default; }
 @media (max-width: 620px) {
   .topbar { gap: 6px 12px; flex-wrap: wrap; padding: 8px 14px; }
   .embed-link { font-size: 12px; padding-inline: 3px; }

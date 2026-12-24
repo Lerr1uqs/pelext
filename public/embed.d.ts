@@ -41,6 +41,12 @@ export interface PeleDocument {
 }
 
 export interface PeleEditorOptions extends PeleDocumentInput {
+  /** 每次编辑结束后自动保存；失败保留草稿，不循环重试。默认 false。 */
+  autoSave?: boolean;
+  /** 仅修改节点和连线坐标，源码、文字、节点尺寸与箭头大小不可编辑。 */
+  layoutOnly?: boolean;
+  /** 初始锁定状态，锁定后仍可缩放和平移。默认 false。 */
+  locked?: boolean;
   /** 宿主完成持久化后返回。抛错时保留画板修改并允许重试。 */
   onSave(document: PeleDocument): void | Promise<void>;
   onDirtyChange?(dirty: boolean): void;
@@ -57,6 +63,9 @@ export interface PeleEditor {
   readonly ready: Promise<void>;
   /** 替换当前文档内容与布局。 */
   update(document: PeleDocumentInput): Promise<void>;
+  setLocked(locked: boolean): Promise<void>;
+  /** 保存全部待提交修改，失败时拒绝；宿主切换文档前可调用。 */
+  flush(): Promise<void>;
   destroy(): void;
 }
 

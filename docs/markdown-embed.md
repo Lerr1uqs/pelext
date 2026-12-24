@@ -48,6 +48,30 @@ const board = mountPeleEditor(blockElement, {
 await board.ready;
 ```
 
+### 正文直接编辑、自动保存与锁定
+
+```js
+const board = mountPeleEditor(blockElement, {
+  editorUrl: '/widgets/pelext/',
+  source: block.code,
+  layout: layouts[block.id],
+  autoSave: true,
+  layoutOnly: true,
+  locked: false,
+  async onSave({ layout }) {
+    await saveLayout(block.id, layout);
+  },
+});
+
+await board.ready;
+await board.setLocked(true); // 禁止移动对象，仍可缩放和平移
+await board.setLocked(false);
+await board.flush(); // 切换文档前等待全部修改保存；失败时保留画板
+board.destroy();
+```
+
+`autoSave` 在拖动结束或属性修改后自动提交，正常状态隐藏保存按钮。失败显示原因和「重试保存」，保留当前坐标，不循环重试。保存期间的新编辑会在前一版成功后继续提交。`layoutOnly` 禁用源码、文字、节点尺寸和箭头大小，只开放坐标相关操作。三个选项默认关闭，原有宿主行为不变。
+
 - `onSave` 接收同一编辑版本的 `source` 和 `layout`。宿主成功写入后返回。写入失败时抛错，画板显示错误并保留可重试的修改。
 - 宿主主动更换块版本时，使用 `await board.update({ source, layout })`。更新会替换画板草稿，宿主可以先检查 `onDirtyChange` 的状态。
 - 块移除时调用 `board.destroy()`。同一页可以挂载多个块，事件和保存分别绑定到各自实例。

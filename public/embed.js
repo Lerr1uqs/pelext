@@ -2,6 +2,7 @@
 export function mountPeleEditor(container, {
   source, layout, onSave, onDirtyChange, editorUrl = new URL('./', import.meta.url),
   background = 'transparent', title = 'Pele 图表编辑器', height = '520px',
+  autoSave = false, layoutOnly = false, locked = false,
 }) {
   if (typeof onSave !== 'function') throw new TypeError('Pelext requires an onSave handler.');
   if (location.origin === 'null') throw new Error('Pelext needs an HTTP or HTTPS host.');
@@ -9,6 +10,9 @@ export function mountPeleEditor(container, {
   url.searchParams.set('embed', '1');
   url.searchParams.set('parentOrigin', location.origin);
   url.searchParams.set('background', background);
+  url.searchParams.set('autoSave', String(autoSave));
+  url.searchParams.set('layoutOnly', String(layoutOnly));
+  url.searchParams.set('locked', String(locked));
 
   const iframe = document.createElement('iframe');
   iframe.src = url.href;
@@ -53,19 +57,28 @@ export function mountPeleEditor(container, {
       url.origin, [channel.port2]);
   }, { once: true });
   container.append(iframe);
+
+  /** 控制请求与文档更新共用应答表，失败时向宿主返回具体原因。 */
+  async function request(type, payload = {}) {
+    await ready;
+    if (destroyed) throw new Error('Pelext 编辑器已关闭。');
+    return new Promise((resolve, reject) => {
+      const id = ++sequence;
+      updates.set(id, { resolve, reject });
+      channel.port1.postMessage({ type, id, ...payload });
+    });
+  }
   return {
     iframe,
     ready,
     // 宿主显式替换当前块，用于外部文档编辑、撤销或切换版本。
     async update(document) {
-      await ready;
-      if (destroyed) throw new Error('Pelext 编辑器已关闭。');
-      return new Promise((resolve, reject) => {
-        const id = ++sequence;
-        updates.set(id, { resolve, reject });
-        channel.port1.postMessage({ type: 'update', id, document });
-      });
+      return request('update', { document });
     },
+    /** 锁定仅禁止编辑，不影响缩放与平移，也不丢弃已有修改。 */
+    setLocked(locked) { return request('lock', { locked }); },
+    /** 离开文档前等待剩余修改保存，保存失败时由宿主保留画板。 */
+    flush() { return request('flush'); },
     destroy() {
       if (destroyed) return;
       destroyed = true;
